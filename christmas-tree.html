@@ -29,11 +29,32 @@
     pointer-events: none;
     text-shadow: 0 0 18px rgba(180,215,255,.85), 0 0 46px rgba(120,170,255,.45);
   }
+
+  .sound-btn {
+    position: fixed;
+    top: calc(env(safe-area-inset-top, 0px) + 14px);
+    right: 14px;
+    z-index: 10;
+    appearance: none;
+    border: 1px solid rgba(165,205,255,.38);
+    background: rgba(9,16,36,.55);
+    color: #eaf2ff;
+    font-family: inherit;
+    font-size: 14px;
+    padding: 0 16px;
+    min-height: 40px;
+    border-radius: 999px;
+    cursor: pointer;
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+  }
+  .sound-btn.on { border-color: rgba(126,255,178,.7); color: #b9ffd6; }
 </style>
 </head>
 <body>
 <canvas id="scene"></canvas>
 <div class="greeting">Merry Christmas</div>
+<button id="sound-btn" class="sound-btn" type="button">♪ 开启音乐</button>
 <script>
 (function () {
   'use strict';
@@ -704,6 +725,87 @@
     }
     starPulse = 1;
     if (reduced) draw(0);
+  });
+})();
+</script>
+
+<script>
+(function () {
+  'use strict';
+  var btn = document.getElementById('sound-btn');
+  var canvas = document.getElementById('scene');
+  var actx = null, master = null, musicOn = false, timer = null, step = 0;
+  var BEAT = 0.34;
+  /* Jingle Bells 副歌，C 大调：E E E / E E E / E G C D E / F F F F F E E E / E D D E D G */
+  var MELODY = [
+    [329.63, 1], [329.63, 1], [329.63, 2],
+    [329.63, 1], [329.63, 1], [329.63, 2],
+    [329.63, 1], [392.00, 1], [261.63, 1.5], [293.66, 0.5], [329.63, 4],
+    [349.23, 1], [349.23, 1], [349.23, 1.5], [349.23, 0.5],
+    [349.23, 1], [329.63, 1], [329.63, 0.5], [329.63, 0.5],
+    [329.63, 1], [293.66, 1], [293.66, 1], [329.63, 1], [293.66, 2], [392.00, 2],
+    [0, 2]
+  ];
+  function ensure() {
+    if (!actx) {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return false;
+      actx = new AC();
+      master = actx.createGain();
+      master.gain.value = 0.5;
+      master.connect(actx.destination);
+    }
+    if (actx.state === 'suspended') actx.resume();
+    return true;
+  }
+  function tone(freq, when, dur, type, vol) {
+    var o = actx.createOscillator(), g = actx.createGain();
+    o.type = type; o.frequency.value = freq;
+    g.gain.setValueAtTime(0, when);
+    g.gain.linearRampToValueAtTime(vol, when + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, when + dur);
+    o.connect(g); g.connect(master);
+    o.start(when); o.stop(when + dur + 0.05);
+  }
+  function bell(freq, when) {
+    tone(freq, when, 0.9, 'sine', 0.18);
+    tone(freq * 2.76, when, 0.5, 'sine', 0.06);
+    tone(freq * 5.40, when, 0.3, 'sine', 0.03);
+  }
+  function playNote() {
+    if (!musicOn || !actx) return;
+    var n = MELODY[step % MELODY.length]; step++;
+    var now = actx.currentTime + 0.05;
+    if (n[0] > 0) {
+      tone(n[0], now, n[1] * BEAT * 0.95, 'triangle', 0.16);
+      tone(n[0] / 2, now, n[1] * BEAT * 0.95, 'sine', 0.08);
+      bell(n[0] * 2, now);
+    }
+    timer = setTimeout(playNote, n[1] * BEAT * 1000);
+  }
+  function startMusic() {
+    if (!ensure()) return;
+    musicOn = true; step = 0;
+    btn.textContent = '\u266a \u97f3\u4e50\u64ad\u653e\u4e2d \u00b7 \u70b9\u6309\u5173\u95ed';
+    btn.classList.add('on');
+    playNote();
+  }
+  function stopMusic() {
+    musicOn = false;
+    if (timer) { clearTimeout(timer); timer = null; }
+    btn.textContent = '\u266a \u5f00\u542f\u97f3\u4e50';
+    btn.classList.remove('on');
+  }
+  btn.addEventListener('click', function (e) {
+    e.stopPropagation();
+    if (musicOn) stopMusic();
+    else { startMusic(); if (actx) bell(1046.50, actx.currentTime); }
+  });
+  /* 点树也有铃铛声：第一次点按即创建音频（浏览器要求用户手势后才能出声） */
+  canvas.addEventListener('pointerdown', function () {
+    if (!ensure()) return;
+    var f = [1046.50, 1318.51, 1567.98, 2093.00][Math.floor(Math.random() * 4)];
+    bell(f, actx.currentTime);
   });
 })();
 </script>
