@@ -1,219 +1,40 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="zh-CN">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="color-scheme" content="dark" />
-    <link rel="icon" href="data:," />
-    <title>圣诞树</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Great+Vibes&display=swap" rel="stylesheet" />
-    <style>
-      :root { color-scheme: dark; }
-      html { scroll-behavior: smooth; }
-      body {
-        margin: 0;
-        background: #04060f;
-        color: #dbe7ff;
-        font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
-      }
-      .sr-only {
-        position: absolute; width: 1px; height: 1px;
-        overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
-      }
-
-      /* ---------- 舞台：整屏 Canvas ---------- */
-      .hero {
-        position: relative;
-        height: 100vh; height: 100dvh;
-        min-height: 540px;
-        overflow: hidden;
-        background: #04060f;
-      }
-      #scene {
-        position: absolute; inset: 0;
-        width: 100%; height: 100%;
-        display: block;
-        touch-action: manipulation;
-      }
-      .greeting {
-        position: absolute;
-        left: 50%; bottom: 5.5%;
-        transform: translateX(-50%);
-        font-family: 'Great Vibes', 'Segoe Script', 'Brush Script MT', cursive;
-        font-size: clamp(2.6rem, 8vw, 4.8rem);
-        line-height: 1.1;
-        color: #fdfdff;
-        white-space: nowrap;
-        pointer-events: none;
-        text-shadow:
-          0 0 16px rgba(190, 220, 255, .9),
-          0 0 44px rgba(120, 170, 255, .5),
-          0 2px 30px rgba(0, 0, 0, .35);
-      }
-      .hero-actions {
-        position: absolute;
-        top: calc(env(safe-area-inset-top, 0px) + 14px);
-        right: 14px;
-        display: flex; gap: 10px;
-        z-index: 5;
-      }
-      .btn {
-        appearance: none;
-        border: 1px solid rgba(165, 205, 255, .38);
-        background: rgba(9, 16, 36, .55);
-        color: #eaf2ff;
-        font-family: inherit;
-        font-size: 14px;
-        padding: 0 18px;
-        min-height: 40px;
-        border-radius: 999px;
-        cursor: pointer;
-        backdrop-filter: blur(8px);
-        -webkit-backdrop-filter: blur(8px);
-        transition: background .2s ease, border-color .2s ease, color .2s ease;
-      }
-      .btn:hover { background: rgba(38, 66, 128, .55); border-color: rgba(190, 220, 255, .6); }
-      .btn:focus-visible { outline: 2px solid #8fbcff; outline-offset: 2px; }
-      .btn.ok { border-color: rgba(126, 255, 178, .7); color: #b9ffd6; }
-      .hint {
-        position: absolute;
-        left: 16px;
-        bottom: calc(env(safe-area-inset-bottom, 0px) + 14px);
-        font-size: 12.5px;
-        letter-spacing: .14em;
-        color: rgba(190, 212, 250, .55);
-        pointer-events: none;
-      }
-
-      /* ---------- 源码区 ---------- */
-      .code-section {
-        background: linear-gradient(180deg, #04060f 0%, #05080f 100%);
-        padding: 76px 20px 100px;
-      }
-      .code-wrap-inner { max-width: 1060px; margin: 0 auto; }
-      .code-section h2 {
-        font-size: clamp(1.5rem, 3.4vw, 2rem);
-        margin: 0 0 12px;
-        font-weight: 700;
-        color: #f2f7ff;
-      }
-      .code-section .lede {
-        margin: 0 0 26px;
-        color: #9db1d6;
-        font-size: 15px;
-        line-height: 1.75;
-        max-width: 46em;
-      }
-      .editor {
-        border: 1px solid rgba(130, 170, 255, .18);
-        border-radius: 14px;
-        overflow: hidden;
-        background: #070b18;
-        box-shadow: 0 24px 60px rgba(0, 0, 0, .45);
-      }
-      .editor-bar {
-        display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
-        padding: 10px 14px;
-        background: #0a1122;
-        border-bottom: 1px solid rgba(130, 170, 255, .12);
-      }
-      .dot { width: 11px; height: 11px; border-radius: 50%; flex: none; }
-      .dot.r { background: #ff5f57; }
-      .dot.y { background: #febc2e; }
-      .dot.g { background: #28c840; }
-      .fname {
-        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-        font-size: 13px;
-        color: #a9bde0;
-        margin-left: 6px;
-      }
-      .editor-bar .spacer { flex: 1; }
-      .btn.small { min-height: 36px; font-size: 13px; padding: 0 14px; background: rgba(24, 42, 84, .5); }
-      .codewrap { overflow: auto; max-height: 72vh; }
-      .codegrid { display: flex; min-width: max-content; }
-      .gutter {
-        position: sticky; left: 0;
-        background: #070b18;
-        color: #3a4a6e;
-        text-align: right;
-        padding: 16px 12px 16px 16px;
-        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-        font-size: 12.5px;
-        line-height: 1.7;
-        white-space: pre;
-        user-select: none;
-        border-right: 1px solid rgba(130, 170, 255, .08);
-      }
-      pre.code {
-        margin: 0;
-        padding: 16px 22px 16px 16px;
-        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-        font-size: 12.5px;
-        line-height: 1.7;
-        color: #c9d6f2;
-      }
-      pre.code code { font: inherit; }
-      .tk-k { color: #82aaff; }
-      .tk-s { color: #c3e88d; }
-      .tk-c { color: #55648a; font-style: italic; }
-      .tk-t { color: #7fdbca; }
-      .tk-n { color: #f78c6c; }
-
-      @media (max-width: 640px) {
-        .hint { display: none; }
-        .code-section { padding: 56px 14px 72px; }
-      }
-      @media (prefers-reduced-motion: reduce) {
-        html { scroll-behavior: auto; }
-      }
-    </style>
-  </head>
-  <body>
-    <!-- 舞台：纯 Canvas 手绘的圣诞树 -->
-    <section class="hero" id="top">
-      <h1 class="sr-only">圣诞树</h1>
-      <canvas id="scene" aria-label="纯代码绘制的圣诞树：极光夜空下，一棵由螺旋光带和星光组成的圣诞树，雪花飘落"></canvas>
-      <div class="greeting" aria-hidden="true">Merry Christmas</div>
-      <div class="hero-actions">
-        <button class="btn" id="btn-goto-code" type="button">查看源代码</button>
-        <button class="btn" id="btn-copy-hero" type="button">复制代码</button>
-      </div>
-      <p class="hint">轻 点 画 面 · 星 光 迸 溅</p>
-    </section>
-
-    <!-- 源码区：下面就是上面这棵树的全部代码 -->
-    <section class="code-section" id="code-section">
-      <div class="code-wrap-inner">
-        <h2>完整源代码</h2>
-        <p class="lede">
-          上面这棵树就是下面这段代码画的——纯 HTML + CSS + JavaScript Canvas，
-          没有图片、没有视频。复制下来保存成 <strong>christmas-tree.html</strong>
-          就能直接用浏览器打开，也可以原样放进 GitHub 仓库。
-        </p>
-        <div class="editor">
-          <div class="editor-bar">
-            <span class="dot r"></span><span class="dot y"></span><span class="dot g"></span>
-            <span class="fname">christmas-tree.html</span>
-            <span class="spacer"></span>
-            <button class="btn small" id="btn-copy" type="button">复制代码</button>
-            <button class="btn small" id="btn-download" type="button">下载 .html</button>
-          </div>
-          <div class="codewrap">
-            <div class="codegrid">
-              <div class="gutter" id="gutter" aria-hidden="true"></div>
-              <pre class="code"><code id="code-view"></code></pre>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ============================================================
-         圣诞树绘制代码（这段脚本同时也是下方可复制源码的一部分）
-         ============================================================ -->
-    <script id="scene-code">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>圣诞树 · Merry Christmas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Great+Vibes&display=swap" rel="stylesheet">
+<style>
+  html, body {
+    margin: 0; padding: 0;
+    height: 100%;
+    overflow: hidden;
+    background: #04060f;
+  }
+  #scene {
+    position: fixed; inset: 0;
+    width: 100%; height: 100%;
+    display: block;
+  }
+  .greeting {
+    position: fixed;
+    left: 50%; bottom: 6%;
+    transform: translateX(-50%);
+    font-family: 'Great Vibes', 'Segoe Script', 'Brush Script MT', cursive;
+    font-size: clamp(2.4rem, 7vw, 4.6rem);
+    color: #fdfdff;
+    white-space: nowrap;
+    pointer-events: none;
+    text-shadow: 0 0 18px rgba(180,215,255,.85), 0 0 46px rgba(120,170,255,.45);
+  }
+</style>
+</head>
+<body>
+<canvas id="scene"></canvas>
+<div class="greeting">Merry Christmas</div>
+<script>
 (function () {
   'use strict';
 
@@ -885,206 +706,6 @@
     if (reduced) draw(0);
   });
 })();
-    </script>
-
-    <!-- 独立版源码模板（上半部分）：与绘制脚本拼成完整单文件 -->
-    <script type="text/plain" id="tpl-top"><!DOCTYPE html>
-<html lang="zh-CN">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>圣诞树 · Merry Christmas</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Great+Vibes&display=swap" rel="stylesheet">
-<style>
-  html, body {
-    margin: 0; padding: 0;
-    height: 100%;
-    overflow: hidden;
-    background: #04060f;
-  }
-  #scene {
-    position: fixed; inset: 0;
-    width: 100%; height: 100%;
-    display: block;
-  }
-  .greeting {
-    position: fixed;
-    left: 50%; bottom: 6%;
-    transform: translateX(-50%);
-    font-family: 'Great Vibes', 'Segoe Script', 'Brush Script MT', cursive;
-    font-size: clamp(2.4rem, 7vw, 4.6rem);
-    color: #fdfdff;
-    white-space: nowrap;
-    pointer-events: none;
-    text-shadow: 0 0 18px rgba(180,215,255,.85), 0 0 46px rgba(120,170,255,.45);
-  }
-</style>
-</head>
-<body>
-<canvas id="scene"></canvas>
-<div class="greeting">Merry Christmas</div></script>
-
-    <!-- 独立版源码模板（结尾部分） -->
-    <script type="text/plain" id="tpl-bottom"></body>
-</html></script>
-
-    <!-- 页面 UI：组装完整源码、语法高亮、复制与下载 -->
-    <script>
-    (function () {
-      'use strict';
-
-      /* 把模板 + 正在运行的绘制脚本拼成完整的独立 HTML 文件 */
-      function buildSource() {
-        var top = document.getElementById('tpl-top').textContent.replace(/^\s+|\s+$/g, '');
-        var bottom = document.getElementById('tpl-bottom').textContent.replace(/^\s+|\s+$/g, '');
-        var js = document.getElementById('scene-code').textContent.replace(/^\s+|\s+$/g, '');
-        return top + '\n<' + 'script>\n' + js + '\n</' + 'script>\n' + bottom + '\n';
-      }
-
-      function esc(s) {
-        return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-      }
-
-      /* 轻量语法高亮：关键字 / 字符串 / 注释 / 标签 / 数字 */
-      function highlight(src) {
-        var KW = {
-          'var': 1, 'let': 1, 'const': 1, 'function': 1, 'return': 1,
-          'if': 1, 'else': 1, 'for': 1, 'while': 1, 'new': 1, 'typeof': 1,
-          'document': 1, 'window': 1, 'Math': 1, 'true': 1, 'false': 1, 'null': 1
-        };
-        var out = '', word = '', i = 0, n = src.length;
-        var mode = 'code', quote = '';
-
-        function flushWord() {
-          if (!word) return;
-          out += KW[word] ? '<span class="tk-k">' + esc(word) + '</span>' : esc(word);
-          word = '';
-        }
-
-        while (i < n) {
-          var c = src.charAt(i);
-          if (mode === 'str') {
-            out += esc(c);
-            if (c === '\\' && i + 1 < n) { out += esc(src.charAt(i + 1)); i += 2; continue; }
-            if (c === quote) { out += '</span>'; mode = 'code'; }
-            i++;
-            continue;
-          }
-          if (mode === 'tag') {
-            out += esc(c);
-            if (c === '>') { out += '</span>'; mode = 'code'; }
-            i++;
-            continue;
-          }
-          /* code 模式 */
-          if (src.substr(i, 4) === '<!--') {
-            flushWord();
-            var e1 = src.indexOf('-->', i + 4);
-            e1 = e1 < 0 ? n : e1 + 3;
-            out += '<span class="tk-c">' + esc(src.slice(i, e1)) + '</span>';
-            i = e1; continue;
-          }
-          if (src.substr(i, 2) === '//') {
-            flushWord();
-            var e2 = src.indexOf('\n', i);
-            if (e2 < 0) e2 = n;
-            out += '<span class="tk-c">' + esc(src.slice(i, e2)) + '</span>';
-            i = e2; continue;
-          }
-          if (src.substr(i, 2) === '/*') {
-            flushWord();
-            var e3 = src.indexOf('*/', i + 2);
-            e3 = e3 < 0 ? n : e3 + 2;
-            out += '<span class="tk-c">' + esc(src.slice(i, e3)) + '</span>';
-            i = e3; continue;
-          }
-          if (c === '"' || c === "'" || c === '`') {
-            flushWord();
-            mode = 'str'; quote = c;
-            out += '<span class="tk-s">' + esc(c);
-            i++; continue;
-          }
-          if (c === '<' && /[a-zA-Z\/!]/.test(src.charAt(i + 1))) {
-            flushWord();
-            mode = 'tag';
-            out += '<span class="tk-t">&lt;';
-            i++; continue;
-          }
-          if (/[0-9]/.test(c) && !word) {
-            var m = /^[0-9][0-9a-fA-FxX.]*/.exec(src.slice(i));
-            out += '<span class="tk-n">' + esc(m[0]) + '</span>';
-            i += m[0].length; continue;
-          }
-          if (/[A-Za-z_$]/.test(c)) { word += c; i++; continue; }
-          if (/[A-Za-z0-9_$]/.test(c) && word) { word += c; i++; continue; }
-          flushWord();
-          out += esc(c);
-          i++;
-        }
-        flushWord();
-        if (mode === 'str' || mode === 'tag') out += '</span>';
-        return out;
-      }
-
-      /* 渲染源码 + 行号 */
-      var source = buildSource();
-      document.getElementById('code-view').innerHTML = highlight(source);
-      var lineCount = source.split('\n').length;
-      var nums = '';
-      for (var ln = 1; ln <= lineCount; ln++) nums += ln + '\n';
-      document.getElementById('gutter').textContent = nums.replace(/\n$/, '');
-
-      /* 复制（带降级方案） */
-      function copySource(btn) {
-        function done() {
-          var old = btn.textContent;
-          btn.textContent = '已复制 ✓';
-          btn.classList.add('ok');
-          setTimeout(function () {
-            btn.textContent = old;
-            btn.classList.remove('ok');
-          }, 1600);
-        }
-        function fallback() {
-          var ta = document.createElement('textarea');
-          ta.value = source;
-          ta.style.position = 'fixed';
-          ta.style.opacity = '0';
-          document.body.appendChild(ta);
-          ta.select();
-          try { document.execCommand('copy'); done(); }
-          catch (e) { btn.textContent = '复制失败，请到下方手动选择'; }
-          document.body.removeChild(ta);
-        }
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(source).then(done, fallback);
-        } else {
-          fallback();
-        }
-      }
-
-      document.getElementById('btn-copy').addEventListener('click', function () { copySource(this); });
-      document.getElementById('btn-copy-hero').addEventListener('click', function () { copySource(this); });
-
-      /* 下载为 .html 文件 */
-      document.getElementById('btn-download').addEventListener('click', function () {
-        var blob = new Blob([source], { type: 'text/html;charset=utf-8' });
-        var url = URL.createObjectURL(blob);
-        var a = document.createElement('a');
-        a.href = url;
-        a.download = 'christmas-tree.html';
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
-      });
-
-      /* 滚动到源码区 */
-      document.getElementById('btn-goto-code').addEventListener('click', function () {
-        document.getElementById('code-section').scrollIntoView({ behavior: 'smooth', block: 'start' });
-      });
-    })();
-    </script>
-  </body>
+</script>
+</body>
 </html>
